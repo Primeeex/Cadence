@@ -1,0 +1,6 @@
+{
+  "name": "Cadence — Discord Music Bot",
+  "description": "Open-source TypeScript Discord music bot (github.com/Primeeex/cadence) with multi-source search, Spotify metadata resolution, interactive player controls, DJ permissions, Prisma/PostgreSQL persistence, playlists, radio, lyrics, and 24/7 mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

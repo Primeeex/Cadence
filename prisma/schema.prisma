@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LoopModeDb {
+  OFF
+  TRACK
+  QUEUE
+  COUNT
+}
+
+enum PlayerThemeDb {
+  MIDNIGHT
+  VIOLET
+  EMERALD
+  SUNSET
+}
+
+enum AudioSourceDb {
+  YOUTUBE
+  YOUTUBE_MUSIC
+  SPOTIFY
+  SOUNDCLOUD
+  DIRECT
+  RADIO
+}
+
+model GuildSettings {
+  id                  String        @id @default(cuid())
+  guildId             String        @unique
+  djRoleId            String?
+  defaultVolume       Int           @default(75)
+  maxQueueSize        Int           @default(500)
+  defaultRepeatMode   LoopModeDb    @default(OFF)
+  defaultAutoplay     Boolean       @default(false)
+  mode247             Boolean       @default(false)
+  mode247ChannelId    String?
+  mode247TextChannelId String?
+  announcementChannelId String?
+  deleteOldPlayer     Boolean       @default(true)
+  restrictedChannelIds String[]     @default([])
+  language            String        @default("en")
+  playerTheme         PlayerThemeDb @default(MIDNIGHT)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  savedQueues         SavedQueue[]
+  playHistory         PlayHistory[]
+
+  @@index([guildId])
+}
+
+model SavedQueue {
+  id          String   @id @default(cuid())
+  guildId     String
+  name        String
+  createdById String
+  description String?
+  tracksJson  Json
+  trackCount  Int
+  totalDurationMs BigInt @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  guild       GuildSettings @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+
+  @@unique([guildId, name])
+  @@index([guildId, updatedAt])
+}
+
+model SavedPlaylist {
+  id          String          @id @default(cuid())
+  userId      String
+  guildId     String?
+  name        String
+  description String?
+  isPublic    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  tracks      PlaylistTrack[]
+
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+  @@index([guildId, isPublic])
+}
+
+model PlaylistTrack {
+  id          String        @id @default(cuid())
+  playlistId  String
+  position    Int
+  title       String
+  artist      String
+  url         String
+  source      AudioSourceDb
+  durationMs  Int           @default(0)
+  artworkUrl  String?
+  isLive      Boolean       @default(false)
+  isrc        String?
+  addedById   String
+  addedAt     DateTime      @default(now())
+
+  playlist    SavedPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@index([playlistId, position])
+}
+
+model FavoriteTrack {
+  id         String        @id @default(cuid())
+  userId     String
+  title      String
+  artist     String
+  url        String
+  source     AudioSourceDb
+  durationMs Int           @default(0)
+  artworkUrl String?
+  isLive     Boolean       @default(false)
+  isrc       String?
+  createdAt  DateTime      @default(now())
+
+  @@unique([userId, url])
+  @@index([userId, createdAt])
+}
+
+model PlayHistory {
+  id          String        @id @default(cuid())
+  guildId     String
+  userId      String
+  title       String
+  artist      String
+  url         String
+  source      AudioSourceDb
+  durationMs  Int           @default(0)
+  artworkUrl  String?
+  isLive      Boolean       @default(false)
+  playedAt    DateTime      @default(now())
+
+  guild       GuildSettings @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+
+  @@index([guildId, playedAt])
+  @@index([userId, playedAt])
+}
+
+model UserPreference {
+  id               String        @id @default(cuid())
+  userId           String        @unique
+  preferredSource  AudioSourceDb @default(YOUTUBE)
+  compactPlayer    Boolean       @default(false)
+  language         String        @default("en")
+  showLyricsSynced Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([userId])
+}
